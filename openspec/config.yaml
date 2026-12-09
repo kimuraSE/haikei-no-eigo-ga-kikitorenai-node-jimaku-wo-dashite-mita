@@ -1,0 +1,45 @@
+schema: spec-driven
+
+context: |
+  プロダクト: 背景の英語が聞き取れないので字幕を出してみた（略称 kikijima / Kikijima.app）。
+    背面で再生中のアプリ（YouTube等）の英語音声を、最前面の字幕オーバーレイに英日二段で表示するOSSのmacOSアプリ。
+  技術スタック: Swift 6（strict concurrency）、macOS 26以上のみ、SwiftUI + AppKit（NSPanel / MenuBarExtra）、
+    Core Audio Process Tap、SpeechAnalyzer / SpeechTranscriber、Translation framework（すべてオンデバイス、APIキー不要）、
+    KeyboardShortcuts（sindresorhus）、テストは Swift Testing。
+  構成: 薄いXcodeプロジェクト（アプリターゲットのみ）+ ローカルSwiftパッケージ Packages/KikijimaKit。
+  アーキテクチャ: クリーンアーキテクチャ。SwiftPMターゲットで層を分け、依存方向をコンパイラで強制する。
+    Domain ← Application（ユースケース + Port）← Presentation / Infrastructure ← UI ← App（Composition Root）。
+    Domain は Foundation のみ import する。音声バッファは Infrastructure の外に出さず、内側の層は文字（TranscriptEvent）だけを扱う。
+  配布: 自前のHomebrew tap、公証なし、自作証明書で署名。
+  ドキュメント: OpenSpecの成果物・README・コメントは日本語で書く。
+
+# Project context (optional)
+# This is shown to AI when creating artifacts.
+# Add your tech stack, conventions, style guides, domain knowledge, etc.
+# Example:
+#   context: |
+#     Tech stack: TypeScript, React, Node.js
+#     We use conventional commits
+#     Domain: e-commerce platform
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always include a "Non-goals" section
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

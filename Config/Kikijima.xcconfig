@@ -1,0 +1,14 @@
+// アプリターゲットの署名設定。
+//
+// 既定は ad-hoc 署名（証明書がなくても誰でもビルドできるように）。
+// ad-hoc だとビルドのたびに署名が変わり、オーディオ録音の許可が外れてしまう。
+// 自分の証明書で署名したい場合は、同じフォルダに Local.xcconfig（git 管理外）を作り、
+// 次のように上書きする:
+//
+//   CODE_SIGN_IDENTITY = <証明書の SHA-1、または一意に決まる証明書名>
+//
+// 証明書の一覧は `security find-identity -v -p codesigning` で確認できる。
+
+CODE_SIGN_IDENTITY = -
+
+#include? "Local.xcconfig"
