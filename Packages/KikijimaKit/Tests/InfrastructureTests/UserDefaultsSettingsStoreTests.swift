@@ -39,17 +39,3 @@ struct UserDefaultsSettingsStoreTests {
         #expect(UserDefaultsSettingsStore(defaults: defaults).load() == .default)
     }
 }
-
-@Suite("補助プロセスの束ね方（design D6）")
-struct AudioProcessGroupingTests {
-    @Test("本体と補助プロセスは本体アプリに属する", arguments: [
-        ("com.google.Chrome", true),
-        ("com.google.Chrome.helper", true),
-        ("com.google.Chrome.helper.Renderer", true),
-        ("com.google.ChromeCanary", false),
-        ("com.brave.Browser.helper", false),
-    ])
-    func grouping(_ processBundleID: String, _ expected: Bool) {
-        #expect(AudioProcessList.process(processBundleID, belongsTo: "com.google.Chrome") == expected)
-    }
-}

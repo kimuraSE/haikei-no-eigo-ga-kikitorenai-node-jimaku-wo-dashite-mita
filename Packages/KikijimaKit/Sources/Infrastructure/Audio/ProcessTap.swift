@@ -33,8 +33,11 @@ final class ProcessTap: @unchecked Sendable {
                 throw CoreAudioError(operation: "Tap の音声フォーマットの解釈", status: -1)
             }
 
+            // 集約デバイスの基準は、アプリの音が実際に出る「既定の出力先」にする。
+            // 警告音の出力先（DefaultSystemOutputDevice）は別の仮想デバイスのことがあり、
+            // それが動いていないと IOProc が一度も呼ばれない。
             let outputDevice = try AudioObjectID.systemObject.readValue(
-                kAudioHardwarePropertyDefaultSystemOutputDevice,
+                kAudioHardwarePropertyDefaultOutputDevice,
                 initial: AudioObjectID(kAudioObjectUnknown)
             )
             let outputUID = try outputDevice.readString(kAudioDevicePropertyDeviceUID)

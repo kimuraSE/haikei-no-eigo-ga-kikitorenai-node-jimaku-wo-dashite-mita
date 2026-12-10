@@ -2,6 +2,7 @@ import AppKit
 @preconcurrency import AVFoundation
 import Application
 import Domain
+import OSLog
 import Speech
 
 /// Process Tap と SpeechAnalyzer を組み合わせた SpeechSource（タスク 6.3 / design D2・D7）。
@@ -19,12 +20,15 @@ public struct TapSpeechSource: SpeechSource {
         let task = Task.detached {
             do {
                 try await Self.run(app: app, locale: locale, continuation: continuation)
+                CaptureLog.logger.notice("字幕の音声入力が終わりました")
                 continuation.finish()
             } catch is CancellationError {
                 continuation.finish()
             } catch let error as CaptionError {
+                CaptureLog.logger.error("字幕を停止しました: \(String(describing: error), privacy: .public)")
                 continuation.finish(throwing: error)
             } catch {
+                CaptureLog.logger.error("字幕を停止しました: \(String(describing: error), privacy: .public)")
                 continuation.finish(throwing: CaptionError.failed(String(describing: error)))
             }
         }
@@ -41,7 +45,7 @@ public struct TapSpeechSource: SpeechSource {
             throw CaptionError.permissionDenied
         }
 
-        let processes = AudioProcessList.objectIDs(of: app.bundleID)
+        let processes = await AudioProcessList.objectIDs(of: app.bundleID)
         guard !processes.isEmpty else { throw CaptionError.sourceAppNotPlaying }
 
         guard let speechLocale = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
@@ -58,6 +62,8 @@ public struct TapSpeechSource: SpeechSource {
         }
 
         let tap = try ProcessTap(processes: processes)
+        CaptureLog.logger.notice("Tap の形式: \(String(describing: tap.format), privacy: .public)")
+        let meter = LevelMeter()
         guard let converter = AudioBufferConverter(from: tap.format, to: analyzerFormat) else {
             tap.stop()
             throw CaptionError.failed("音声フォーマットを変換できません")
@@ -75,6 +81,7 @@ public struct TapSpeechSource: SpeechSource {
         do {
             try await analyzer.start(inputSequence: inputs)
             try tap.start { buffer in
+                meter.record(buffer)
                 if let converted = converter.convert(buffer) {
                     inputBuilder.yield(AnalyzerInput(buffer: converted))
                 }
@@ -84,6 +91,9 @@ public struct TapSpeechSource: SpeechSource {
                 group.addTask {
                     for try await result in transcriber.results {
                         let text = String(result.text.characters)
+                        if result.isFinal {
+                            CaptureLog.logger.notice("確定文: \(text.count) 文字")
+                        }
                         continuation.yield(result.isFinal ? .finalized(text) : .volatile(text))
                     }
                 }
@@ -134,5 +144,32 @@ private final class ObserverToken: @unchecked Sendable {
 
     init(_ observer: any NSObjectProtocol) {
         self.observer = observer
+    }
+}
+
+/// 取得の状況を残すログ（`log show --predicate 'subsystem == "app.kikijima"'` で見る）。
+enum CaptureLog {
+    static let logger = Logger(subsystem: "app.kikijima", category: "capture")
+}
+
+/// 届いた音声の大きさを、約2秒ごとにデバッグログへ残す（`log stream --level debug` で見る）。Tap の専用キュー（直列）からだけ呼ぶ。
+private final class LevelMeter: @unchecked Sendable {
+    private var frames = 0
+    private var peak: Float = 0
+
+    func record(_ buffer: AVAudioPCMBuffer) {
+        if let channels = buffer.floatChannelData {
+            for channel in 0..<Int(buffer.format.channelCount) {
+                for frame in 0..<Int(buffer.frameLength) {
+                    peak = max(peak, abs(channels[channel][frame]))
+                }
+            }
+        }
+        frames += Int(buffer.frameLength)
+        if Double(frames) >= buffer.format.sampleRate * 2 {
+            CaptureLog.logger.debug("届いた音声: 最大振幅 \(self.peak, privacy: .public)")
+            frames = 0
+            peak = 0
+        }
     }
 }

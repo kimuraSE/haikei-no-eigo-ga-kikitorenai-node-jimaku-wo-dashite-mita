@@ -23,14 +23,18 @@ enum AudioProcessList {
         }
     }
 
-    /// プロセスが、指定した本体アプリ（またはその補助プロセス）のものか（design D6）。
+    /// バンドル ID の前方一致で、プロセスが本体アプリ（またはその補助プロセス）のものか。
     /// 例: `com.google.Chrome.helper` は `com.google.Chrome` に属する。
     static func process(_ processBundleID: String, belongsTo appBundleID: String) -> Bool {
         processBundleID == appBundleID || processBundleID.hasPrefix(appBundleID + ".")
     }
 
-    /// 指定したアプリに属するプロセスのオブジェクト ID。
-    static func objectIDs(of appBundleID: String) -> [AudioObjectID] {
-        all().filter { process($0.bundleID, belongsTo: appBundleID) }.map(\.objectID)
+    /// 指定したアプリに属するプロセスのオブジェクト ID。一覧づくりと同じ規則で選ぶ（design D2）。
+    static func objectIDs(of appBundleID: String) async -> [AudioObjectID] {
+        let ownership = await AudioProcessOwnership.current()
+        let processes = all().filter { ownership.owner(of: $0)?.bundleID == appBundleID }
+        let summary = processes.map { "\($0.bundleID)(\($0.pid))" }.joined(separator: ", ")
+        CaptureLog.logger.notice("\(appBundleID, privacy: .public) の取得対象: \(summary, privacy: .public)")
+        return processes.map(\.objectID)
     }
 }
