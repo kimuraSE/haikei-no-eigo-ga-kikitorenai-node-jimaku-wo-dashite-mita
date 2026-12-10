@@ -104,10 +104,11 @@ public final class CaptionSession {
         }
     }
 
-    /// 字幕を停止して待機状態に戻る。
+    /// 字幕を停止して待機状態に戻る。字幕の本文はメモリから消す。
     public func stop() {
         guard !state.isIdle else { return }
         cancelWork()
+        clearBoard()
         setState(.idle(lastStop: nil))
     }
 
@@ -141,12 +142,20 @@ public final class CaptionSession {
     private func finishRunning(reason: StopReason) {
         guard case .running = state else { return }
         cancelWork()
+        clearBoard()
         setState(.idle(lastStop: reason))
     }
 
     private func stopPreparing(_ app: AudioApp, reason: StopReason) {
         guard state == .preparing(app) else { return }
         setState(.idle(lastStop: reason))
+    }
+
+    /// 字幕の本文（確定文・訳・認識途中の文）を消して表示側へ渡す。
+    /// 本文は字幕の実行中だけ保持し、停止したら理由を問わず残さない。
+    private func clearBoard() {
+        board.reset(translatesSentences: board.translatesSentences)
+        output?.present(board: board)
     }
 
     private func cancelWork() {

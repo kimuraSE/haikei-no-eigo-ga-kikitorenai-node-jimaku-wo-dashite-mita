@@ -93,6 +93,22 @@ struct SubtitleLinesTests {
         #expect(presenter.subtitle.lines.isEmpty)
     }
 
+    @Test("停止で空の内容を受け取ると、前の英文・訳・認識途中の文が行から消える")
+    func clearedBoardRemovesText() {
+        let presenter = CaptionPresenter()
+        presenter.present(settings: AppSettings(targetApp: chrome))
+        presenter.present(state: .running(chrome))
+        var shown = board([.finalized("Secret."), .volatile("still talk")], translations: [0: .done("秘密")])
+        presenter.present(board: shown)
+        #expect(presenter.subtitle.lines.map(\.text) == ["Secret.", "秘密", "still talk"])
+
+        shown.reset(translatesSentences: true)
+        presenter.present(board: shown)
+        presenter.present(state: .idle(lastStop: .sourceAppTerminated))
+
+        #expect(presenter.subtitle.lines.isEmpty)
+    }
+
     @Test("オーバーレイは準備中と実行中だけ表示する")
     func visibility() {
         let presenter = CaptionPresenter()

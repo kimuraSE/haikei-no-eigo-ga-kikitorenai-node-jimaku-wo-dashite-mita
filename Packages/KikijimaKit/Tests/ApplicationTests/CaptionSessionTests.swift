@@ -202,7 +202,35 @@ struct CaptionSessionStopTests {
         #expect(await waitUntil { h.source.wasTerminated })
         await translator.release("A.")
         try? await Task.sleep(for: .milliseconds(20))
-        #expect(h.session.board.history.first?.translation == .pending)
+        #expect(h.session.board.history.isEmpty)
+    }
+
+    @Test("stop で字幕の内容が空になって表示側に渡る")
+    func stopClearsBoard() async {
+        let h = Harness(events: [.finalized("Secret."), .volatile("still talk")])
+        await h.session.start()
+        #expect(await waitUntil { h.session.board.volatileText == "still talk" })
+        #expect(await waitUntil { h.session.board.history.first?.translation == .done("訳:Secret.") })
+
+        h.session.stop()
+
+        #expect(h.session.board.history.isEmpty)
+        #expect(h.session.board.volatileText.isEmpty)
+        #expect(h.output.boards.last?.history.isEmpty == true)
+        #expect(h.output.boards.last?.volatileText.isEmpty == true)
+    }
+
+    @Test("対象アプリの終了で止まったときも字幕の内容が空になる")
+    func abnormalStopClearsBoard() async {
+        let h = Harness(events: [.finalized("Bye."), .volatile("and")], ending: .fail(.sourceAppTerminated))
+        await h.session.start()
+        #expect(await waitUntil { h.session.state == .idle(lastStop: .sourceAppTerminated) })
+
+        #expect(h.session.board.history.isEmpty)
+        #expect(h.session.board.volatileText.isEmpty)
+        #expect(h.output.boards.last?.history.isEmpty == true)
+        #expect(h.output.boards.last?.volatileText.isEmpty == true)
+        #expect(h.output.boards.contains { !$0.history.isEmpty })
     }
 
     @Test("停止後にもう一度開始すると、前の字幕は消えて新しく始まる")
