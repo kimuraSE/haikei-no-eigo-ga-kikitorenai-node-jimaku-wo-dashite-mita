@@ -19,6 +19,15 @@ Swift 6（strict concurrency）、macOS 26 以上、SwiftUI + AppKit。
 - アイコン: 元画像は `Design/AppIcon/source.jpg`。差し替えたら `swift scripts/make-app-icon.swift` で
   `App/Assets.xcassets/AppIcon.appiconset` を書き出し直す（書き出した PNG もコミットする）。
 
+## リリース
+- 配布は GitHub Releases の zip（公証なし）。`./scripts/release.sh` で、配布用の証明書で署名した zip を作り、
+  `v<MARKETING_VERSION>` の Release を下書きで作る。`--no-upload` なら zip（`build/release/`）までで止まる。
+  公開はユーザーが下書きを確かめてから行う。版を上げるときは Xcode の `MARKETING_VERSION` を変える。
+- 配布用の証明書は、キーチェーンアクセスの証明書アシスタントで作る自己署名の「コード署名」証明書
+  `Kikijima Release`。「デフォルトを無効化」を選び、有効期間を 7300 日にして、名前以外の欄は空にする（国は残ってよい）。
+  別名なら `KIKIJIMA_RELEASE_IDENTITY` で渡す。
+  証明書と秘密鍵はリポジトリの外に控えを取る（失うと、利用者は更新時に録音の許可を求め直される）。
+
 ## テスト・検査
 - 全体: `cd Packages/KikijimaKit && swift test`（Swift Testing）
 - 対象を絞る: `swift test --filter DomainTests`（ApplicationTests / PresentationTests / InfrastructureTests も同様）
@@ -49,6 +58,8 @@ Swift 6（strict concurrency）、macOS 26 以上、SwiftUI + AppKit。
 
 ## セキュリティ・禁止事項
 - `Config/Local.xcconfig` は読まない・コミットしない。証明書の ID やチーム ID をリポジトリに書かない。
+- 配布物は配布用の証明書以外（開発用の証明書など）で署名しない。開発用の証明書の署名には本名とチーム ID が入る。
+  リポジトリ・コミット・配布物に、開発者の本名とメールアドレスを入れない（コミットの作者は `kimuraSE`）。
 - `.agents/` と `.claude/` は OpenSpec が生成したもの。手で編集しない。
 - `openspec/changes/archive/` はアーカイブ済みの履歴。編集しない。
 - バンドル ID（`app.kikijima.Kikijima`）を変えると録音の許可が外れる。変える前にユーザーに確認する。
