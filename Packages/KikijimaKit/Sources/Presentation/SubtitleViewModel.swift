@@ -15,8 +15,8 @@ public final class SubtitleViewModel {
             case translating
             /// 認識途中の英文。
             case volatile
-            /// 編集モードで位置合わせ用に出す見本。
-            case sample
+            /// 文がまだ届いていないときの待機中の表示。
+            case waiting
         }
 
         public let id: String
@@ -28,10 +28,8 @@ public final class SubtitleViewModel {
 
     /// 上から順に表示する行。
     public internal(set) var lines: [Line] = []
-    /// ロック中（クリック透過）か。
-    public internal(set) var isLocked = false
-    /// オーバーレイを表示するか（実行中、または編集モード）。
-    public internal(set) var isVisible = true
+    /// オーバーレイを表示するか（準備中・実行中だけ）。
+    public internal(set) var isVisible = false
     /// 保存されている位置（未保存なら nil）。
     public internal(set) var savedPosition: OverlayPosition?
 

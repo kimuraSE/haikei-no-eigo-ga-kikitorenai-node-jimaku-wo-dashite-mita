@@ -9,11 +9,10 @@ public struct SettingsView: View {
         Form {
             Section {
                 KeyboardShortcuts.Recorder("日本語訳の表示/非表示", name: .toggleJapanese)
-                KeyboardShortcuts.Recorder("字幕のロック/ロック解除", name: .toggleLock)
             } header: {
                 Text("ショートカット")
             } footer: {
-                Text("他のアプリを使っている間も、字幕がロック中でも効きます。")
+                Text("他のアプリを使っている間も効きます。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

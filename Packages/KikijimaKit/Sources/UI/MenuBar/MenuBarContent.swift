@@ -52,12 +52,6 @@ public struct MenuBarContent: View {
         ))
         .globalKeyboardShortcut(.toggleJapanese)
 
-        Toggle("字幕をロック", isOn: Binding(
-            get: { menu.isLocked },
-            set: { _ in commands.toggleLock() }
-        ))
-        .globalKeyboardShortcut(.toggleLock)
-
         Divider()
 
         SettingsLink {

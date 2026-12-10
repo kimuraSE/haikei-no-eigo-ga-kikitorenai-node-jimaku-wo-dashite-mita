@@ -39,6 +39,8 @@ Swift 6（strict concurrency）、macOS 26 以上、SwiftUI + AppKit。
 ## 開発フロー
 - 振る舞い（spec）が変わる変更は、OpenSpec の change として propose してから apply する。
   小さな修正やリファクタリングは直接行ってよい。手順は `openspec/` と `/opsx:*` コマンドに従う。
+- `/opsx:archive` でアーカイブしたら、確認を待たずにコミットまで行う。実装・仕様の同期・
+  アーカイブを 1 コミットにまとめる（push はしない）。
 - 現在の仕様は `openspec/specs/` にある。
 
 ## セキュリティ・禁止事項

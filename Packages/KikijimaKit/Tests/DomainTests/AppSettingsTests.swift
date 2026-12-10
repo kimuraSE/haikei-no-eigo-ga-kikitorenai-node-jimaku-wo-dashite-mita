@@ -4,11 +4,10 @@ import Testing
 
 @Suite("AppSettings")
 struct AppSettingsTests {
-    @Test("既定値: 位置なし・編集モード・日本語表示・対象アプリなし")
+    @Test("既定値: 位置なし・日本語表示・対象アプリなし")
     func defaults() {
         let settings = AppSettings.default
         #expect(settings.overlayOrigin == nil)
-        #expect(settings.isLocked == false)
         #expect(settings.showsJapanese == true)
         #expect(settings.targetApp == nil)
     }
@@ -17,7 +16,6 @@ struct AppSettingsTests {
         AppSettings.default,
         AppSettings(
             overlayOrigin: ScreenPoint(x: 120, y: 64),
-            isLocked: true,
             showsJapanese: false,
             targetApp: AudioApp(bundleID: "com.google.Chrome", name: "Google Chrome")
         ),

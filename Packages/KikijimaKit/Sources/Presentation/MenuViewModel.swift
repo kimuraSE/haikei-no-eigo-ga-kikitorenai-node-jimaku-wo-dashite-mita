@@ -16,7 +16,6 @@ public final class MenuViewModel {
     /// 録音の許可がないため、システム設定への案内を出すべきか。
     public internal(set) var needsPermissionGuide = false
     public internal(set) var showsJapanese = true
-    public internal(set) var isLocked = false
     /// 選択中の対象アプリ名。
     public internal(set) var targetAppName: String?
     /// 対象アプリの選択肢。

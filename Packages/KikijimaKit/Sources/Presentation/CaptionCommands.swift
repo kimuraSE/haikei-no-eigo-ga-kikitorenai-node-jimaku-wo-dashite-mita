@@ -44,10 +44,6 @@ public final class CaptionCommands {
         preferences.toggleJapanese()
     }
 
-    public func toggleLock() {
-        preferences.toggleLock()
-    }
-
     public func moveOverlay(to position: OverlayPosition) {
         preferences.moveOverlay(to: ScreenPoint(x: position.x, y: position.y))
     }

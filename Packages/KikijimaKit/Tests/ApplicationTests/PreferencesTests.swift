@@ -15,23 +15,15 @@ struct PreferencesTests {
         #expect(h.store.current.showsJapanese == true)
     }
 
-    @Test("ToggleLock は保存して表示側に渡す")
-    func toggleLock() {
-        let h = Harness()
-        h.preferences.toggleLock()
-        #expect(h.store.current.isLocked == true)
-        #expect(h.output.settings.last?.isLocked == true)
-    }
-
-    @Test("MoveOverlay は位置を保存する。ロック中は無視する")
+    @Test("MoveOverlay は位置を保存して表示側に渡す")
     func moveOverlay() {
         let h = Harness()
         h.preferences.moveOverlay(to: ScreenPoint(x: 10, y: 20))
         #expect(h.store.current.overlayOrigin == ScreenPoint(x: 10, y: 20))
+        #expect(h.output.settings.last?.overlayOrigin == ScreenPoint(x: 10, y: 20))
 
-        h.preferences.toggleLock()
         h.preferences.moveOverlay(to: ScreenPoint(x: 99, y: 99))
-        #expect(h.store.current.overlayOrigin == ScreenPoint(x: 10, y: 20))
+        #expect(h.store.current.overlayOrigin == ScreenPoint(x: 99, y: 99))
     }
 
     @Test("同じ位置への移動では保存しない")

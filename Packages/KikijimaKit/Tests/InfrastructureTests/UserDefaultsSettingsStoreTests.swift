@@ -23,12 +23,22 @@ struct UserDefaultsSettingsStoreTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = AppSettings(
             overlayOrigin: ScreenPoint(x: 12, y: 34),
-            isLocked: true,
             showsJapanese: false,
             targetApp: AudioApp(bundleID: "com.google.Chrome", name: "Google Chrome")
         )
         UserDefaultsSettingsStore(defaults: defaults).save(settings)
         #expect(UserDefaultsSettingsStore(defaults: defaults).load() == settings)
+    }
+
+    @Test("ロック状態を含む以前の保存データも読み込める")
+    func legacyDataWithLock() {
+        let (defaults, suite) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let legacy = #"{"overlayOrigin":{"x":12,"y":34},"isLocked":true,"showsJapanese":false}"#
+        defaults.set(Data(legacy.utf8), forKey: UserDefaultsSettingsStore.key)
+        let settings = UserDefaultsSettingsStore(defaults: defaults).load()
+        #expect(settings.overlayOrigin == ScreenPoint(x: 12, y: 34))
+        #expect(settings.showsJapanese == false)
     }
 
     @Test("壊れたデータは既定値として扱う")

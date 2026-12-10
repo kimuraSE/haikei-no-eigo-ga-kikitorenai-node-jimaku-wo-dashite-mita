@@ -1,7 +1,7 @@
 import Domain
 
 /// 設定の読み書きと、設定を変えるユースケース
-/// （ToggleJapanese / ToggleLock / MoveOverlay / SelectAudioApp）。
+/// （ToggleJapanese / MoveOverlay / SelectAudioApp）。
 @MainActor
 public final class Preferences {
     public private(set) var settings: AppSettings
@@ -25,14 +25,9 @@ public final class Preferences {
         update { $0.showsJapanese.toggle() }
     }
 
-    /// ToggleLock: 字幕のロック/ロック解除を切り替える。
-    public func toggleLock() {
-        update { $0.isLocked.toggle() }
-    }
-
-    /// MoveOverlay: 字幕を動かした位置を保存する。ロック中は動かせないので無視する。
+    /// MoveOverlay: 字幕を動かした位置を保存する。
     public func moveOverlay(to origin: ScreenPoint) {
-        guard !settings.isLocked, settings.overlayOrigin != origin else { return }
+        guard settings.overlayOrigin != origin else { return }
         update { $0.overlayOrigin = origin }
     }
 

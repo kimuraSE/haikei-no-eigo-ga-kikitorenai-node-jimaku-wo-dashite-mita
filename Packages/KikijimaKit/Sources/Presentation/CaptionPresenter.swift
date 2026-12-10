@@ -68,19 +68,17 @@ public final class CaptionPresenter: CaptionOutput, UserConsent {
     }
 
     private func refreshSubtitle() {
-        subtitle.isLocked = settings.isLocked
         subtitle.savedPosition = settings.overlayOrigin.map { OverlayPosition(x: $0.x, y: $0.y) }
-        let isActive = !state.isIdle
-        subtitle.isVisible = isActive || !settings.isLocked
+        // 枠は準備中・実行中だけ出す。文がまだなければ待機中の行を出す（design D2）。
+        subtitle.isVisible = !state.isIdle
         subtitle.lines = Self.lines(for: board, showsJapanese: settings.showsJapanese)
-        if subtitle.lines.isEmpty, !settings.isLocked {
-            subtitle.lines = Self.sampleLines(showsJapanese: settings.showsJapanese)
+        if subtitle.lines.isEmpty, let waiting = Self.waitingLine(for: state) {
+            subtitle.lines = [waiting]
         }
     }
 
     private func refreshMenu() {
         menu.showsJapanese = settings.showsJapanese
-        menu.isLocked = settings.isLocked
         menu.targetAppName = settings.targetApp?.name
 
         var choices = availableApps
@@ -140,14 +138,16 @@ public final class CaptionPresenter: CaptionOutput, UserConsent {
         return lines
     }
 
-    static func sampleLines(showsJapanese: Bool) -> [SubtitleViewModel.Line] {
-        var lines: [SubtitleViewModel.Line] = [
-            .init(id: "sample-en", text: "Drag this box to where you want subtitles.", kind: .sample, isEmphasized: true),
-        ]
-        if showsJapanese {
-            lines.append(.init(id: "sample-ja", text: "この枠をドラッグして、字幕を出したい位置に置いてください", kind: .sample, isEmphasized: true))
+    /// 文がまだないときに出す行。停止中は何も出さない。
+    static func waitingLine(for state: SessionState) -> SubtitleViewModel.Line? {
+        switch state {
+        case .idle:
+            nil
+        case .preparing:
+            .init(id: "waiting", text: "字幕を準備しています…", kind: .waiting, isEmphasized: true)
+        case .running:
+            .init(id: "waiting", text: "音声を待っています…", kind: .waiting, isEmphasized: true)
         }
-        return lines
     }
 
     static func describe(_ reason: StopReason) -> String {

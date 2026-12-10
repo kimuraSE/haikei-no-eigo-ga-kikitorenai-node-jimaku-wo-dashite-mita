@@ -36,7 +36,7 @@ struct SubtitleLinesTests {
     @Test("確定文の英文と訳、認識途中の文を上から順に並べる")
     func ordersLines() {
         let presenter = CaptionPresenter()
-        presenter.present(settings: AppSettings(isLocked: true))
+        presenter.present(settings: AppSettings())
         presenter.present(board: board([.finalized("A."), .volatile("b is")], translations: [0: .done("エー")]))
 
         #expect(presenter.subtitle.lines.map(\.text) == ["A.", "エー", "b is"])
@@ -46,7 +46,7 @@ struct SubtitleLinesTests {
     @Test("日本語オフでは訳の行が出ず、行が詰まる")
     func hidesJapanese() {
         let presenter = CaptionPresenter()
-        presenter.present(settings: AppSettings(isLocked: true, showsJapanese: false))
+        presenter.present(settings: AppSettings(showsJapanese: false))
         presenter.present(board: board([.finalized("A."), .finalized("B.")], translations: [0: .done("エー"), 1: .pending]))
 
         #expect(presenter.subtitle.lines.map(\.text) == ["A.", "B."])
@@ -56,7 +56,7 @@ struct SubtitleLinesTests {
     @Test("翻訳中は印を出し、失敗・翻訳なしの文は訳の行を出さない")
     func translationStates() {
         let presenter = CaptionPresenter()
-        presenter.present(settings: AppSettings(isLocked: true))
+        presenter.present(settings: AppSettings())
         presenter.present(board: board([.finalized("A."), .finalized("B.")], translations: [0: .failed]))
 
         #expect(presenter.subtitle.lines.map(\.kind) == [.english, .english, .translating])
@@ -65,44 +65,54 @@ struct SubtitleLinesTests {
     @Test("最新の確定文と認識途中の文だけを強調する")
     func emphasizesNewest() {
         let presenter = CaptionPresenter()
-        presenter.present(settings: AppSettings(isLocked: true))
+        presenter.present(settings: AppSettings())
         presenter.present(board: board([.finalized("B."), .finalized("C."), .volatile("d")], translations: [0: .done("ビー"), 1: .done("シー")]))
 
         let emphasized = presenter.subtitle.lines.filter(\.isEmphasized).map(\.text)
         #expect(emphasized == ["C.", "シー", "d"])
     }
 
-    @Test("編集モードで字幕が空なら見本を出し、ロック中は出さない")
-    func sampleOnlyInEditMode() {
+    @Test("文がまだないときは待機中の行を出し、停止中は何も出さない")
+    func waitingLine() {
         let presenter = CaptionPresenter()
-        presenter.present(settings: AppSettings(isLocked: false))
-        #expect(presenter.subtitle.lines.allSatisfy { $0.kind == .sample })
-        #expect(!presenter.subtitle.lines.isEmpty)
+        presenter.present(settings: AppSettings(targetApp: chrome))
+        #expect(presenter.subtitle.lines.isEmpty)
 
-        presenter.present(settings: AppSettings(isLocked: true))
+        presenter.present(state: .preparing(chrome))
+        #expect(presenter.subtitle.lines.map(\.text) == ["字幕を準備しています…"])
+        #expect(presenter.subtitle.lines.map(\.kind) == [.waiting])
+
+        presenter.present(state: .running(chrome))
+        #expect(presenter.subtitle.lines.map(\.text) == ["音声を待っています…"])
+
+        presenter.present(board: board([.volatile("hello")]))
+        #expect(presenter.subtitle.lines.map(\.kind) == [.volatile])
+
+        presenter.present(board: SubtitleBoard())
+        presenter.present(state: .idle(lastStop: nil))
         #expect(presenter.subtitle.lines.isEmpty)
     }
 
-    @Test("オーバーレイは実行中か編集モードのときだけ表示する")
+    @Test("オーバーレイは準備中と実行中だけ表示する")
     func visibility() {
         let presenter = CaptionPresenter()
-        presenter.present(settings: AppSettings(isLocked: true, targetApp: chrome))
-        presenter.present(state: .idle(lastStop: nil))
+        presenter.present(settings: AppSettings(targetApp: chrome))
         #expect(presenter.subtitle.isVisible == false)
+
+        presenter.present(state: .preparing(chrome))
+        #expect(presenter.subtitle.isVisible == true)
 
         presenter.present(state: .running(chrome))
         #expect(presenter.subtitle.isVisible == true)
 
         presenter.present(state: .idle(lastStop: nil))
-        presenter.present(settings: AppSettings(isLocked: false, targetApp: chrome))
-        #expect(presenter.subtitle.isVisible == true)
+        #expect(presenter.subtitle.isVisible == false)
     }
 
-    @Test("ロック状態と保存位置を渡す")
-    func lockAndPosition() {
+    @Test("保存位置を渡す")
+    func position() {
         let presenter = CaptionPresenter()
-        presenter.present(settings: AppSettings(overlayOrigin: ScreenPoint(x: 5, y: 6), isLocked: true))
-        #expect(presenter.subtitle.isLocked)
+        presenter.present(settings: AppSettings(overlayOrigin: ScreenPoint(x: 5, y: 6)))
         #expect(presenter.subtitle.savedPosition == OverlayPosition(x: 5, y: 6))
     }
 }
@@ -154,12 +164,11 @@ struct MenuPresentationTests {
         #expect(presenter.menu.startStopTitle == "字幕を開始")
     }
 
-    @Test("日本語とロックの状態をメニューに出す")
+    @Test("日本語の状態をメニューに出す")
     func togglesState() {
         let presenter = CaptionPresenter()
-        presenter.present(settings: AppSettings(isLocked: true, showsJapanese: false))
+        presenter.present(settings: AppSettings(showsJapanese: false))
         #expect(presenter.menu.showsJapanese == false)
-        #expect(presenter.menu.isLocked == true)
     }
 
     @Test("対象アプリの一覧に、再生を止めた選択中のアプリも残す")
