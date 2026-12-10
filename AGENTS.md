@@ -13,7 +13,11 @@ Swift 6（strict concurrency）、macOS 26 以上、SwiftUI + AppKit。
 ## ビルド・実行
 - パッケージ: `cd Packages/KikijimaKit && swift build`
 - アプリ: `xcodebuild -project Kikijima.xcodeproj -scheme Kikijima -configuration Debug -derivedDataPath build/DerivedData build`
-- 起動: `open build/DerivedData/Build/Products/Debug/Kikijima.app`
+- 起動（開発用）: `open build/DerivedData/Build/Products/Debug/Kikijima.app`
+- インストール: `./scripts/install.sh`（Release でビルドして `/Applications` に入れる。起動中なら終了してから
+  置き換える）。以後は Launchpad などのアイコンから起動できる。
+- アイコン: 元画像は `Design/AppIcon/source.jpg`。差し替えたら `swift scripts/make-app-icon.swift` で
+  `App/Assets.xcassets/AppIcon.appiconset` を書き出し直す（書き出した PNG もコミットする）。
 
 ## テスト・検査
 - 全体: `cd Packages/KikijimaKit && swift test`（Swift Testing）
